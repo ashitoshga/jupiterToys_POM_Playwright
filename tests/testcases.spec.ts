@@ -20,7 +20,7 @@ test.describe('Shop Tests Suite', () => {
    
   // });
 
-  test.only('cart shows correct prices, subtotals and total', async ({ page, navigationBarPage, shopPage, cartPage })=>{
+  test('cart shows correct prices, subtotals and total', async ({ page, navigationBarPage, shopPage, cartPage })=>{
     
       await page.goto('/');
       await navigationBarPage.openShopPage();

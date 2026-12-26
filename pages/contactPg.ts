@@ -1,6 +1,5 @@
-import { Page } from "@playwright/test";
+import { Page, expect } from "@playwright/test";
 import { BasePage } from "./basePg";
-import { expect } from "@playwright/test";
 
 export class ContactPage extends BasePage {
     
@@ -29,10 +28,7 @@ export class ContactPage extends BasePage {
     await this.elements.messageInput.fill(message);
   }
 
- 
-
   async getSuccessMessage(forename: string) {
-    
     await expect(this.elements.alertpopup).toBeVisible();
     await expect(this.elements.alertpopup).toHaveText('Sending Feedback', { timeout: 10000 });
     await expect(this.elements.alertpopup).toBeHidden({ timeout: 25000 });
@@ -43,7 +39,7 @@ export class ContactPage extends BasePage {
     await expect(this.elements.forenameError).toContainText('Forename is required');
     await expect(this.elements.emailError).toContainText('Email is required');
     await expect(this.elements.messageError).toContainText('Message is required');
-    await expect(this.elements.errorMessage).toContainText('We welcome your feedback - but we won\'t get it unless you complete the form correctly.');
+    await expect(this.elements.errorMessage).toContainText(`We welcome your feedback - but we won't get it unless you complete the form correctly.`);
   }
 
   async validateErrorMessageRemoved() {
@@ -56,10 +52,5 @@ export class ContactPage extends BasePage {
 async submitContactForm() {
     await this.elements.submitButton.click();
   }
-  
-
-
-
-
 
 }

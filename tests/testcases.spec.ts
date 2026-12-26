@@ -1,27 +1,47 @@
-import { test } from "@playwright/test";
-import { HomePage } from "../pages/homePg";
-import { ContactPage } from "../pages/contactPg";
-import { CartPage } from "../pages/cartPg";
-import { ShopPage } from "../pages/shopPg";
-import { testData } from "../pages/utils/testData";
+import { test, expect } from "../fixtures/Fixture";
+// import { HomePage } from "../pages/homePg";
+// import { ContactPage } from "../pages/contactPg";
+// import { CartPage } from "../pages/cartPg";
+// import { ShopPage } from "../pages/shopPg";
+import { products, testData } from "../test-data/testData";
+import { formatPrice } from "../utils/money";
 
 test.describe('Shop Tests Suite', () => {
-  let homePage: HomePage;
-  let cartPage: CartPage;
-  let contactPage: ContactPage;
-  let shopPage: ShopPage;
+  // let homePage: HomePage;
+  // let cartPage: CartPage;
+  // let contactPage: ContactPage;
+  // let shopPage: ShopPage;
 
-  test.beforeEach(async ({ page }) => {
-    homePage = new HomePage(page);
-    cartPage = new CartPage(page);
-    contactPage = new ContactPage(page);
-    shopPage = new ShopPage(page);
+  // test.beforeEach(async ({ page }) => {
+  //   homePage = new HomePage(page);
+  //   cartPage = new CartPage(page);
+  //   contactPage = new ContactPage(page);
+  //   shopPage = new ShopPage(page);
    
+  // });
+
+  test.only('cart shows correct prices, subtotals and total', async ({ page, navigationBarPage, shopPage, cartPage })=>{
+    
+      await page.goto('/');
+      await navigationBarPage.openShopPage();
+      for(const {name, quantity } of products){
+        await shopPage.buyProduct(name, quantity);
+      };
+
+      await navigationBarPage.openCartPage();
+      for(const {name, priceCents, quantity} of products){
+        await expect(cartPage.cell(name, 'price')).toHaveText(formatPrice(priceCents));
+        await expect(cartPage.cell(name, 'subTotal')).toHaveText(formatPrice(priceCents*quantity));
+      };
+
+      const expected = products.reduce((sum, p)=> sum + p.priceCents*p.quantity, 0);
+      await expect.poll(()=> cartPage.totalCents()).toBe(expected);
   });
 
-  test('Test Case 1', async () => {
+  test('TestCase 1 - verify error message for invalid and valid data', async ({ homePage, contactPage }) => {
 
     await homePage.navigateToHomePage();
+    await expect(await homePage.homePageTitle()).toHaveText('Jupiter Toys');
     await homePage.clickOnContactLink();
     await contactPage.submitContactForm();
     await contactPage.validateErrorMessage();
@@ -31,25 +51,23 @@ test.describe('Shop Tests Suite', () => {
     
     await contactPage.submitContactForm();
     await contactPage.getSuccessMessage(testData.contactForm.forename);
-
-  })
+  });
 
 test.describe.configure({ mode: 'default' });
 test.setTimeout(60000); 
 
     //Run the test 5 times
   for(let i=1; i<5; i++) {
-  test('Test Case 2 - Running test for ' + (i) + ' ' +'time' , async () => {
+  test('Test Case 2 - Running test for ' + (i) + ' ' +'time' , async ({homePage, contactPage}) => {
     await homePage.navigateToHomePage();
     await homePage.clickOnContactLink();
     await contactPage.fillContactForm(testData.contactForm.forename, testData.contactForm.email, testData.contactForm.message);
     await contactPage.submitContactForm();
     await contactPage.getSuccessMessage(testData.contactForm.forename);
+  });
+  };
 
-  })
-  }
-
-  test('Test Case 3', async () => {
+  test('TestCase 3 - Buy products and verify total', async ({homePage, cartPage, shopPage}) => {
     await homePage.navigateToHomePage();
     await homePage.clickOnShopLink();
     await shopPage.buyProduct('Stuffed Frog', 2);
@@ -68,7 +86,5 @@ test.setTimeout(60000);
     //total price
     const expectedTotal = subTotal1 + subTotal2 + subTotal3;
     await cartPage.validateTotalPrice(expectedTotal);
-  })
-
-
+  });
 });

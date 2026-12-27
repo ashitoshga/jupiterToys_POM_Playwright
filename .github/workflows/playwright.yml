@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 15
     container: 
     # Browsers are preinstalled. Keep this version equal to @playwright/test
-      image: mcr.microsoft.com/playwright:v1.66.1-
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
       options: --user 1001
     strategy: 
       fail-fast: false    # one failure must not cancel the other machines
@@ -79,7 +79,7 @@ jobs:
             path: all-blob-reports
             pattern: blob-report-*
             merge-multiple: true
-      - run: npx playwright merge-reports --reporter.html ./all-blob-reports
+      - run: npx playwright merge-reports --reporter=html ./all-blob-reports
       - uses: actions/upload-artifact@v4
         with:
             name: playwright-report

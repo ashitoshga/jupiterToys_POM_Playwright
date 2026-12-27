@@ -53,10 +53,10 @@ test.describe('Shop Tests Suite', () => {
     await contactPage.getSuccessMessage(testData.contactForm.forename);
   });
 
-test.describe.configure({ mode: 'default' });
+//test.describe.configure({ mode: 'default' });
 test.setTimeout(60000); 
 
-    //Run the test 5 times
+    //Run the test 4 times
   for(let i=1; i<5; i++) {
   test('Test Case 2 - Running test for ' + (i) + ' ' +'time' , async ({homePage, contactPage}) => {
     await homePage.navigateToHomePage();

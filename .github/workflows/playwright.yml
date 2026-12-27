@@ -37,9 +37,9 @@ jobs:
           - name: testcase-1
             grep: "TestCase 1"
           - name: testcase-2
-            grep: "TestCase 2"
+            grep: "Test Case 2"
           - name: testcase-3
-            grep: "TestCase 3|cart shows"
+            grep: "TestCase 3"
     steps:
     - uses: actions/checkout@v4
       with: 

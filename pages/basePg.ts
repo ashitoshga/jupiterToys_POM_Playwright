@@ -7,6 +7,6 @@ export class BasePage {
   }
 
   navigateToHomePage() {
-    return this.page.goto('https://jupiter.cloud.planittesting.com');
+    return this.page.goto('/');
   }
 }

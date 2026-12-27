@@ -1,27 +1,95 @@
 name: Playwright Tests
 on:
   push:
-    branches: [ main, master, '**']
+    branches-ignore: [ main, master]
   pull_request:
     branches: [ main, master ]
+  workflow_dispatch: 
+  workflow_call:
+    inputs: 
+      base_url:
+        type: string
+        required: true
+      test_repo:
+        type: string
+        required: true
+permissions: 
+  contents: read
+
+  # A new commits cancels the older run on the same branch/PR
+concurrency: 
+  group: e2e-${{github.workflow}}-${{github.ref}}
+  cancel-in-progress: true
+
 jobs:
   test:
-    timeout-minutes: 60
+    name: ${{matrix.name}}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: 
+    # Browsers are preinstalled. Keep this version equal to @playwright/test
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --user 1001
+    strategy: 
+      fail-fast: false    # one failure must not cancel the other machines
+      matrix: 
+        include: 
+          - name: testcase-1
+            grep: "TestCase 1"
+          - name: testcase-2
+            grep: "Test Case 2"
+          - name: testcase-3
+            grep: "TestCase 3"
     steps:
     - uses: actions/checkout@v4
+      with: 
+        repository: ${{inputs.test_repo || github.repository}}
     - uses: actions/setup-node@v4
       with:
         node-version: lts/*
+        cache: npm
     - name: Install dependencies
       run: npm ci
-    - name: Install Playwright Browsers
-      run: npx playwright install --with-deps
     - name: Run Playwright tests
-      run: npx playwright test
+      run: npx playwright test --grep "${{matrix.grep}}" --reporter=blob
+      env:
+        BASE_URL: ${{inputs.base_url}}
+        PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{matrix.name}}.zip
     - uses: actions/upload-artifact@v4
       if: ${{ !cancelled() }}
       with:
-        name: playwright-report
-        path: playwright-report/
-        retention-days: 30
+        name: blob-report-${{matrix.name}}
+        path: blob-report/
+        retention-days: 1
+  report:
+    if: ${{ !cancelled() }}
+    needs: test
+    runs-on: ubuntu-latest
+    steps: 
+      - uses: actions/checkout@v4
+        with: 
+          repository: ${{inputs.test_repo || github.repository}}
+      - uses: actions/setup-node@v4
+        with:
+            node-version: lts/*
+            cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: 
+            path: all-blob-reports
+            pattern: blob-report-*
+            merge-multiple: true
+      - run: npx playwright merge-reports --reporter=html ./all-blob-reports
+      - uses: actions/upload-artifact@v4
+        with:
+            name: playwright-report
+            path: playwright-report/
+            retention-days: 14
+
+  # Single status to mark as "required" in branch protection
+  e2e-gate:
+    if: ${{always()}}
+    needs: test
+    runs-on: ubuntu-latest
+    steps: 
+      - run: test "${{needs.test.result}}" = "success"

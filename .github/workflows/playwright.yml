@@ -1,95 +1,94 @@
-name: Playwright Tests
-on:
-  push:
-    branches-ignore: [ main, master]
-  pull_request:
-    branches: [ main, master ]
-  workflow_dispatch: 
-  workflow_call:
+name: Playwright Tests                                        # Name shown in the GitHub "Actions" tab
+on:                                                           # WHEN should this run?
+  pull_request:                                               # when a PR is opened or updated to merge into main/master
+    branches: [ main, master ]                                                           
+  push:                                                       # when code is pushed to main/master
+    branches: [ main, master]                          
+  workflow_dispatch:                                          # Button click "Run workflow" 
     inputs: 
-      base_url:
+      environment:
+        description: 'Target Env'
+        required: true
+        type: choice
+        options: 
+          - dev
+          - staging
+          - preprod
+          - prod                                          
+  workflow_call:                                              # when another workflow calls this one
+    inputs:
+      environment:
+        type: string
+        default: 'dev'                                        # details the caller must send
+      base_url:                                               
+        type: string
+        required: false                                       # Optional if you pull BASE_URL from GitHub Environment vars
+      test_repo:                                              # repo where the tests are stored
         type: string
         required: true
-      test_repo:
-        type: string
-        required: true
+      shards: 
+        type: number
+        default: 4
 permissions: 
-  contents: read
-
-  # A new commits cancels the older run on the same branch/PR
-concurrency: 
+  contents: read                                              # can only read the code, not change it                                                              # if you push again while tests are running...
+concurrency:                                                  # A new commits cancels the older run on the same branch/PR
   group: e2e-${{github.workflow}}-${{github.ref}}
-  cancel-in-progress: true
-
+  cancel-in-progress: true                                    # ...stop the old run on that branch
 jobs:
-  test:
-    name: ${{matrix.name}}
+  test:                                                       # JOB 1: run the tests
+    name: shard ${{matrix.shard}}
     runs-on: ubuntu-latest
+    environment: ${{inputs.environment || 'dev'}}             # Maps the chosen environment (dev, staging, pre-prod) to this job
     timeout-minutes: 15
-    container: 
-    # Browsers are preinstalled. Keep this version equal to @playwright/test
-      image: mcr.microsoft.com/playwright:v1.66.1-noble
-      options: --user 1001
+    container:                                               # ready-made setup with Browsers are preinstalled.
+      image: mcr.microsoft.com/playwright:v1.66.1-noble      # Ensure version equal to @playwright/test
+      options: --user 1001                                   # run as a normal user, not admin
     strategy: 
-      fail-fast: false    # one failure must not cancel the other machines
-      matrix: 
-        include: 
-          - name: testcase-1
-            grep: "TestCase 1"
-          - name: testcase-2
-            grep: "Test Case 2"
-          - name: testcase-3
-            grep: "TestCase 3"
+      fail-fast: false                                       # one failure must not cancel the other machines
+      matrix:                                                # GitHub Actions spin up multiple copies of it via matrix.                                      
+        shard: [1, 2, 3, 4]                                  # spin up 4 virtual m/c from Github to make 4 copies of this job
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v4                                           # download the code
       with: 
-        repository: ${{inputs.test_repo || github.repository}}
-    - uses: actions/setup-node@v4
-      with:
+        repository: ${{inputs.test_repo || github.repository}}            # given repo, or else this one
+    - uses: actions/setup-node@v4                                         # install Node.js
+      with: 
         node-version: lts/*
-        cache: npm
+        cache: npm                                                        # save downloads to be faster next time
     - name: Install dependencies
       run: npm ci
     - name: Run Playwright tests
-      run: npx playwright test --grep "${{matrix.grep}}" --reporter=blob
+      run: npx playwright test --shard="${{matrix.shard}}/4" --reporter=blob  # IMP: run matching tests
       env:
-        BASE_URL: ${{inputs.base_url}}
-        PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{matrix.name}}.zip
-    - uses: actions/upload-artifact@v4
-      if: ${{ !cancelled() }}
+        BASE_URL: ${{inputs.base_url || vars.BASE_URL }}                  # if empty, falls back to GitHub Environment variable
+        TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}             # secrets stored inside that GitHub Environment become available automatically
+        PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{matrix.shard}}.zip
+    - uses: actions/upload-artifact@v4                                    # save this machine's result even if tests failed
+      if: ${{ !cancelled() }}                                             
       with:
-        name: blob-report-${{matrix.name}}
+        name: blob-report-${{matrix.shard}}
         path: blob-report/
         retention-days: 1
-  report:
+  report:                                                                     # JOB 2: make one combined report
     if: ${{ !cancelled() }}
-    needs: test
+    needs: test                                                               # wait for all test machines to finish
     runs-on: ubuntu-latest
     steps: 
-      - uses: actions/checkout@v4
-        with: 
-          repository: ${{inputs.test_repo || github.repository}}
-      - uses: actions/setup-node@v4
-        with:
-            node-version: lts/*
-            cache: npm
-      - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4                                      # collect the 3 results
         with: 
             path: all-blob-reports
             pattern: blob-report-*
-            merge-multiple: true
-      - run: npx playwright merge-reports --reporter=html ./all-blob-reports
-      - uses: actions/upload-artifact@v4
+            merge-multiple: true                                                # put them in one folder
+      - name: Merge HTML reports
+        run: npx --yes @playwright/test@1.66.1 merge-reports --reporter=html ./all-blob-reports
+      - uses: actions/upload-artifact@v4                                        # save the final HTML report
         with:
             name: playwright-report
             path: playwright-report/
             retention-days: 14
-
-  # Single status to mark as "required" in branch protection
-  e2e-gate:
-    if: ${{always()}}
+  e2e-gate:                                                                     # JOB 3: final pass/fail, Single status to mark as "required" in branch protection
+    if: ${{always()}}                                                         
     needs: test
     runs-on: ubuntu-latest
     steps: 
-      - run: test "${{needs.test.result}}" = "success"
+      - run: test "${{needs.test.result}}" = "success"                          # PR checks - passes only if all tests passed

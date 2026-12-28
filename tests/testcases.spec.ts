@@ -1,27 +1,9 @@
 import { test, expect } from "../fixtures/Fixture";
-// import { HomePage } from "../pages/homePg";
-// import { ContactPage } from "../pages/contactPg";
-// import { CartPage } from "../pages/cartPg";
-// import { ShopPage } from "../pages/shopPg";
 import { products, testData } from "../test-data/testData";
 import { formatPrice } from "../utils/money";
 
 test.describe('Shop Tests Suite', () => {
-  // let homePage: HomePage;
-  // let cartPage: CartPage;
-  // let contactPage: ContactPage;
-  // let shopPage: ShopPage;
-
-  // test.beforeEach(async ({ page }) => {
-  //   homePage = new HomePage(page);
-  //   cartPage = new CartPage(page);
-  //   contactPage = new ContactPage(page);
-  //   shopPage = new ShopPage(page);
-   
-  // });
-
-  test('cart shows correct prices, subtotals and total', async ({ page, navigationBarPage, shopPage, cartPage })=>{
-    
+  test('TestCase 1 - cart shows correct prices, subtotals and total', async ({ page, navigationBarPage, shopPage, cartPage })=>{
       await page.goto('/');
       await navigationBarPage.openShopPage();
       for(const {name, quantity } of products){
@@ -38,7 +20,7 @@ test.describe('Shop Tests Suite', () => {
       await expect.poll(()=> cartPage.totalCents()).toBe(expected);
   });
 
-  test('TestCase 1 - verify error message for invalid and valid data', async ({ homePage, contactPage }) => {
+  test('TestCase 2 - verify error message for invalid and valid data', async ({ homePage, contactPage }) => {
 
     await homePage.navigateToHomePage();
     await expect(await homePage.homePageTitle()).toHaveText('Jupiter Toys');
@@ -58,7 +40,7 @@ test.setTimeout(60000);
 
     //Run the test 4 times
   for(let i=1; i<5; i++) {
-  test('Test Case 2 - Running test for ' + (i) + ' ' +'time' , async ({homePage, contactPage}) => {
+  test('Test Case 3 - Running test for ' + (i) + ' ' +'time' , async ({homePage, contactPage}) => {
     await homePage.navigateToHomePage();
     await homePage.clickOnContactLink();
     await contactPage.fillContactForm(testData.contactForm.forename, testData.contactForm.email, testData.contactForm.message);
@@ -67,7 +49,7 @@ test.setTimeout(60000);
   });
   };
 
-  test('TestCase 3 - Buy products and verify total', async ({homePage, cartPage, shopPage}) => {
+  test('TestCase 4 - Buy products and verify total', async ({homePage, cartPage, shopPage}) => {
     await homePage.navigateToHomePage();
     await homePage.clickOnShopLink();
     await shopPage.buyProduct('Stuffed Frog', 2);

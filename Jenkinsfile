@@ -91,6 +91,7 @@ pipeline {
             }
         }
     }
+}
     post {
         always {
                 // 1. Parsed Test Results (junit step): 
@@ -103,5 +104,4 @@ pipeline {
                     archiveArtifacts allowEmptyArchive: true, artifacts: 'playwright-report/**, **/test-results/*.xml'
             }
         }
-    }
 }

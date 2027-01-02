@@ -32,6 +32,12 @@ pipeline {
                     sh 'npx playwright test --grep @smoke'
                 }
             }
+            post {
+                always {
+                    junit allowEmptyResults: true, testResults: '**/test-results/*.xml'
+                    archiveArtifacts allowEmptyArchive: true, artifacts: 'playwright-report/**, **/test-results/*.xml'
+                }
+            }
         }
         //Run regression tests for main/master branches and for PRs
         stage('Regression Tests') {
@@ -54,7 +60,7 @@ pipeline {
                     }
                     axis {
                         name 'SHARD_INDEX'
-                        values '1', '2', '3', '4'
+                        values '1', '2'
                     }
                 }
         agent any
@@ -63,6 +69,7 @@ pipeline {
                 environment {
                     //A ternary expression (condition ? trueValue : falseValue) always requires a colon and a second value.
                     BASE_URL = "${ENVIRONMENT == 'staging' ? 'http://jupiter.cloud.planittesting.com' : 'http://jupiter.cloud.planittesting.com'}"
+                    PLAYWRIGHT_HTML_REPORT = "playwright-report-shard-${SHARD_INDEX}"
                 }
             steps {
                     sh 'npm ci'
@@ -71,9 +78,15 @@ pipeline {
                         npx playwright test \
                             --project=${BROWSER} \
                             --grep @regression \
-                            --shard=${SHARD_INDEX}/4
+                            --shard=${SHARD_INDEX}/2
                 """
                     }
+            post {
+                always {
+                    junit allowEmptyResults: true, testResults: '**/test-results/*.xml'
+                    archiveArtifacts allowEmptyArchive: true, artifacts: 'playwright-report-shard-${SHARD_INDEX}/**, **/test-results/*.xml'
+                }
+            }
                 }
             }
         }

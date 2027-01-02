@@ -1,5 +1,12 @@
 pipeline {
     agent any
+    parameters {
+        choice (
+            name : 'SELECTED_TAG',
+            choices : ['@smoke', '@regression'],
+            description : 'Select the tag for which you want to run the tests'  
+        )
+    }
     //Imp: Use timeout to avoid hanging of the pipeline in case of any issue with the build
     options {
         timeout(time: 10, unit: 'MINUTES')

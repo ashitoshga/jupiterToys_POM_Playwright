@@ -54,7 +54,7 @@ pipeline {
                     }
                     axis {
                         name 'SHARD_INDEX'
-                        values '1', '2', '3', '4'
+                        values '1', '2'
                     }
                 }
         agent any
@@ -71,7 +71,7 @@ pipeline {
                         npx playwright test \
                             --project=${BROWSER} \
                             --grep @regression \
-                            --shard=${SHARD_INDEX}/4
+                            --shard=${SHARD_INDEX}/2
                 """
                     }
                 }

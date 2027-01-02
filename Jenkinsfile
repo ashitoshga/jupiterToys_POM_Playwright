@@ -66,9 +66,10 @@ pipeline {
                             --grep @regression \
                             --shard=${SHARD_INDEX}/4
                 """
+                    }
                 }
             }
-        }   
+        }
     }
 }
     post {
